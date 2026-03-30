@@ -1,0 +1,6 @@
+{
+  "name": "tg-smpl-miniapp",
+  "private": true,
+  "type": "module",
+  "description": "Статика + API-прокси на Vercel → BACKEND_URL (HTTP FastAPI)"
+}

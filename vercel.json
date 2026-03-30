@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/miniapp/signals/status",
+      "destination": "/api/signal-status"
+    },
+    {
+      "source": "/miniapp/signals/consume",
+      "destination": "/api/signal-consume"
+    }
+  ]
+}
