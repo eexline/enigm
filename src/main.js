@@ -1021,7 +1021,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (saved && I18N[saved]) currentLang = saved;
     } catch {}
 
-    setupDailyTurnover();
     setupFavorites();
     setupInfoCards();
     setupFaqAccordion();
@@ -1122,77 +1121,6 @@ function setupModeToggle() {
         const current = track.querySelector(".mode-option.is-active") || buttons[0];
         if (current) movePill(current);
     });
-}
-
-function setupDailyTurnover() {
-    const valueEl = document.querySelector(".js-balance-value");
-    const changeEl = document.querySelector(".js-balance-change");
-    const changeAmountEl = document.querySelector(".js-balance-change-amount");
-    if (!valueEl || !changeEl || !changeAmountEl) return;
-
-    // Локальная "Москва" (UTC+3), чтобы утром/вечером совпадало в одном часовом поясе.
-    const now = new Date();
-    const utcMs = now.getTime() + now.getTimezoneOffset() * 60 * 1000;
-    const mskMs = utcMs + 3 * 60 * 60 * 1000;
-
-    // Ожидаемая динамика:
-    // - утро: ~5000
-    // - вечер: ~40000
-    // Границы можно легко поменять.
-    const MORNING_HOUR = 7; // 07:00
-    const EVENING_HOUR = 20; // 20:00
-    // Чтобы не было “в лоб” ровно 5000 (и даже ровно 5155) — небольшая база + диапазон clamp ниже.
-    const MORNING_VALUE = 5155;
-    const EVENING_VALUE = 40000;
-
-    const MS_PER_DAY = 24 * 60 * 60 * 1000;
-    const dayNoiseK = 0.55; // amplitude control
-
-    function clamp(x, a, b) {
-        return Math.max(a, Math.min(b, x));
-    }
-
-    function easeInOut(t) {
-        // Плавная S-образная интерполяция
-        return t * t * (3 - 2 * t);
-    }
-
-    // value as of exact timestamp (in Msk ms)
-    function valueAtTimestamp(tsMskMs) {
-        const dayStartMs = Math.floor(tsMskMs / MS_PER_DAY) * MS_PER_DAY;
-        const morningMs = dayStartMs + MORNING_HOUR * 60 * 60 * 1000;
-        const eveningMs = dayStartMs + EVENING_HOUR * 60 * 60 * 1000;
-
-        const t = clamp((tsMskMs - morningMs) / Math.max(1, eveningMs - morningMs), 0, 1);
-        const eased = easeInOut(t);
-
-        // Небольшая “неровность” по дню (детерминированная, но не всегда даёт точное значение).
-        const dayIndex = dayStartMs / MS_PER_DAY;
-        const dayNoise =
-            (Math.sin(dayIndex * dayNoiseK) + Math.sin(dayIndex * 0.17)) * 120;
-        const raw =
-            MORNING_VALUE + (EVENING_VALUE - MORNING_VALUE) * eased + dayNoise * 0.15;
-
-        // Clamp чуть ниже MORNING_VALUE, чтобы при негативном шуме не “прилипать” к точной константе.
-        const minVal = MORNING_VALUE - 180;
-        return clamp(raw, minVal, EVENING_VALUE);
-    }
-
-    const today = valueAtTimestamp(mskMs);
-    const yesterday = valueAtTimestamp(mskMs - MS_PER_DAY);
-    const diff = today - yesterday;
-    const pct = yesterday > 0 ? (diff / yesterday) * 100 : 0;
-
-    valueEl.textContent = formatUsd(today);
-    changeEl.textContent = (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%";
-    changeAmountEl.textContent = (diff >= 0 ? "+" : "") + diff.toFixed(2);
-
-    function formatUsd(v) {
-        return v.toLocaleString("en-US", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        });
-    }
 }
 
 function setupFavorites() {
